@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AnesthTrack | Gestión Biomédica</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>
+.inventory-panel{background:white;padding:25px;border-radius:14px;margin:25px 0;box-shadow:0 4px 18px #0000000d}
+.inventory-actions{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:20px 0;flex-wrap:wrap}
+.btn-primary,.btn-secondary{border:0;border-radius:8px;padding:11px 17px;cursor:pointer;font-weight:600}
+.btn-primary{background:#174b3a;color:white}.btn-secondary{background:#e9eeeb;color:#263b32}
+.table-wrapper{overflow-x:auto}.inventory-table{width:100%;border-collapse:collapse;min-width:750px}
+.inventory-table th,.inventory-table td{padding:13px;text-align:left;border-bottom:1px solid #e8ece9;font-size:14px}
+.inventory-table th{background:#f3f6f4;color:#29483b}
+.modal{position:fixed;inset:0;z-index:1000;background:#0a1914aa;display:flex;align-items:center;justify-content:center;padding:18px}
+.modal[hidden]{display:none}.modal-content{background:white;border-radius:14px;padding:25px;width:min(650px,100%);max-height:90vh;overflow-y:auto}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.form-group{display:flex;flex-direction:column;gap:6px}.form-group.full{grid-column:1/-1}
+.form-group label{font-size:13px;font-weight:600;color:#34483e}
+.form-group input,.form-group select,.form-group textarea{padding:11px;border:1px solid #d5ded8;border-radius:7px;font:inherit;width:100%;box-sizing:border-box}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.status-message{margin-top:12px;color:#285b43}
+.btn-eliminar{border:0;border-radius:6px;padding:7px 10px;color:#9d3030;background:#fbeaea;cursor:pointer}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr}.form-group.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+<div class="brand"><div class="brand-icon">AT</div><div><h2>AnesthTrack</h2><span>Gestión Biomédica</span></div></div>
+<p class="menu-label">MENÚ PRINCIPAL</p>
+<nav>
+<a href="#inicio" class="active">⌂ &nbsp; Panel principal</a>
+<a href="#inventario">▣ &nbsp; Inventario de equipos</a>
+<a href="#verificaciones">✓ &nbsp; Verificaciones</a>
+<a href="#fallas">⚠ &nbsp; Reporte de fallas</a>
+<a href="#mantenimientos">⚙ &nbsp; Mantenimientos</a>
+<a href="#calibraciones">◷ &nbsp; Calibraciones</a>
+<a href="#documentos">▤ &nbsp; Documentos</a>
+<a href="#usuarios" id="menuUsuarios" style="display:none;">♙ &nbsp; Administración de usuarios</a>
+</nav>
+<div class="sidebar-footer"><span>SISTEMA DE CONTROL</span><p>AnesthTrack v1.0</p></div>
+</aside>
+<main class="main-content">
+<section id="inicio">
+<header class="topbar">
+<div><span class="breadcrumb">AnesthTrack / Panel principal</span><h1>Panel de control</h1></div>
+<div class="user-info">
+    <div class="user-avatar" id="userAvatar">AT</div>
+    <div>
+        <strong id="nombreUsuario">Usuario</strong>
+        <span id="rolUsuario">Cargando...</span>
+    </div>
+    <button type="button" class="btn-secondary" id="btnCerrarSesion">Cerrar sesión</button>
+</div>
+</header>
+<section class="welcome">
+<div><span class="welcome-tag">SISTEMA DE GESTIÓN HOSPITALARIA</span><h2>Bienvenido a AnesthTrack</h2><p>Administra y supervisa las máquinas de anestesia, sus verificaciones y su historial técnico.</p></div>
+<div class="welcome-symbol">✚</div>
+</section>
+<section class="section-heading"><div><h2>Resumen general</h2><p>Indicadores del inventario de equipos médicos.</p></div></section>
+<section class="stats-grid">
+<article class="stat-card"><span>Total de equipos</span><strong id="totalEquipos">--</strong><small>Equipos registrados</small></article>
+<article class="stat-card"><span>Disponibles</span><strong id="disponibles">--</strong><small>Listos para utilizarse</small></article>
+<article class="stat-card"><span>En mantenimiento</span><strong id="mantenimiento">--</strong><small>Seguimiento técnico</small></article>
+<article class="stat-card"><span>Fuera de servicio</span><strong id="fueraServicio">--</strong><small>Equipos no disponibles</small></article>
+</section>
+</section>
+
+<section id="inventario" class="inventory-panel">
+<div class="section-heading"><div><h2>Inventario de equipos</h2><p>Registro y administración de máquinas de anestesia.</p></div></div>
+<div class="inventory-actions"><span>Equipos registrados en la base de datos</span><button type="button" class="btn-primary" id="btnAgregar">+ Agregar equipo</button></div>
+<div class="table-wrapper">
+<table class="inventory-table">
+<thead><tr><th>N.º inventario</th><th>Fabricante</th><th>Modelo</th><th>N.º serie</th><th>Área</th><th>Estado</th><th>Acciones</th></tr></thead>
+<tbody id="tablaEquipos"><tr><td colspan="7">Cargando inventario...</td></tr></tbody>
+</table>
+</div>
+<p id="mensajeInventario" class="status-message" role="status"></p>
+</section>
+
+<section id="verificaciones" class="inventory-panel">
+    <div class="section-heading">
+        <h2>Verificaciones de equipos</h2>
+        <p>Registro y seguimiento de las verificaciones realizadas.</p>
+    </div>
+
+    <form id="formVerificacion">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="verificacionEquipo">Equipo</label>
+                <select id="verificacionEquipo" name="id_equipo" required>
+                    <option value="">Selecciona un equipo</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="verificacionProtocolo">Protocolo</label>
+                <select id="verificacionProtocolo" name="id_protocolo" required>
+                    <option value="">Selecciona un protocolo</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="verificacionResultado">Resultado</label>
+                <select id="verificacionResultado" name="resultado" required>
+                    <option value="">Selecciona el resultado</option>
+                    <option value="Aprobada">Aprobada</option>
+                    <option value="No aprobada">No aprobada</option>
+                    <option value="Pendiente">Pendiente</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="verificacionObservaciones">Observaciones</label>
+                <textarea id="verificacionObservaciones" name="observaciones" rows="3"></textarea>
+            </div>
+        </div>
+
+        <div class="modal-actions">
+            <button type="submit" class="btn-primary">Registrar verificación</button>
+        </div>
+    </form>
+
+    <p id="mensajeVerificacion" class="status-message" role="status"></p>
+
+    <div class="inventory-actions">
+        <h3>Historial de verificaciones</h3>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="inventory-table">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Equipo</th>
+                    <th>Protocolo</th>
+                    <th>Tipo</th>
+                    <th>Resultado</th>
+                    <th>Observaciones</th>
+                </tr>
+            </thead>
+            <tbody id="tablaVerificaciones">
+                <tr><td colspan="6">Cargando verificaciones...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section id="fallas" class="inventory-panel">
+    <h2>Reporte de fallas</h2>
+    <p>Registro y seguimiento de incidencias de los equipos.</p>
+    <form id="formFalla" class="form-grid">
+        <label>Equipo
+            <select id="fallaEquipo" required></select>
+        </label>
+        <label>Nivel de prioridad
+            <select id="fallaNivel" required>
+                <option value="Bajo">Bajo</option>
+                <option value="Medio">Medio</option>
+                <option value="Alto">Alto</option>
+            </select>
+        </label>
+        <label class="full-width">Descripción de la falla
+            <textarea id="fallaDescripcion" required></textarea>
+        </label>
+        <button type="submit" class="btn-primary">Registrar falla</button>
+        <p id="mensajeFalla"></p>
+    </form>
+    <h3>Historial de fallas</h3>
+    <div class="table-container">
+        <table>
+            <thead><tr><th>Fecha</th><th>Equipo</th><th>Descripción</th><th>Nivel</th><th>Estado</th><th>Actualizar</th></tr></thead>
+            <tbody id="tablaFallas"></tbody>
+        </table>
+    </div>
+</section>
+
+<section id="mantenimientos" class="inventory-panel">
+    <h2>Mantenimientos</h2>
+    <p>Registro de actividades preventivas y correctivas.</p>
+    <form id="formMantenimiento" class="form-grid">
+        <label>Equipo
+            <select id="mantenimientoEquipo" required></select>
+        </label>
+        <label>Tipo
+            <select id="mantenimientoTipo" required>
+                <option value="Preventivo">Preventivo</option>
+                <option value="Correctivo">Correctivo</option>
+            </select>
+        </label>
+        <label>Fecha
+            <input type="date" id="mantenimientoFecha" required>
+        </label>
+        <label>Costo
+            <input type="number" id="mantenimientoCosto" min="0" step="0.01">
+        </label>
+        <label class="full-width">Descripción
+            <textarea id="mantenimientoDescripcion" required></textarea>
+        </label>
+        <label class="full-width">Actividades realizadas
+            <textarea id="mantenimientoActividades"></textarea>
+        </label>
+        <label class="full-width">Resultado
+            <textarea id="mantenimientoResultado"></textarea>
+        </label>
+        <button type="submit" class="btn-primary">Registrar mantenimiento</button>
+        <p id="mensajeMantenimiento"></p>
+    </form>
+    <h3>Historial de mantenimientos</h3>
+    <div class="table-container">
+        <table>
+            <thead><tr><th>Fecha</th><th>Equipo</th><th>Tipo</th><th>Descripción</th><th>Actividades</th><th>Resultado</th><th>Costo</th></tr></thead>
+            <tbody id="tablaMantenimientos"></tbody>
+        </table>
+    </div>
+</section>
+
+<section id="calibraciones" class="inventory-panel">
+    <h2>Calibraciones</h2>
+<div class="calibration-guide">
+    <h3>Manual y guía de referencia técnica</h3>
+    <p><strong>Importante:</strong> Esta sección es material de consulta académica.
+    Las calibraciones reales deben realizarse por personal técnico cualificado,
+    siguiendo el manual de servicio correspondiente a la versión exacta del equipo.</p>
+
+    <h4>1. Dräger Fabius GS premium</h4>
+    <ul>
+        <li>Consultar el manual oficial de instrucciones.</li>
+        <li>Revisar medición de flujo, presión y oxígeno.</li>
+        <li>Comprobar vaporizador, alarmas y sistemas de seguridad.</li>
+        <li>Las inspecciones de seguridad deben realizarlas expertos.</li>
+    </ul>
+    <p><a href="https://www.draeger.com/Content/Documents/Content/IfU_Fabius_GS_premium_SW_3n_9054626.pdf"
+       target="_blank" rel="noopener noreferrer">Consultar manual oficial Dräger (PDF)</a></p>
+
+    <h4>2. GE HealthCare Aisys CS2</h4>
+    <ul>
+        <li>Consultar la documentación técnica de la versión correspondiente.</li>
+        <li>El manual de referencia técnica incluye procedimientos de calibración y mantenimiento planificado.</li>
+        <li>Utilizar únicamente herramientas, patrones y procedimientos autorizados por el fabricante.</li>
+    </ul>
+    <p><a href="https://www.gehealthcare.com/es-es/products/anesthesia-delivery-systems-user-resources"
+       target="_blank" rel="noopener noreferrer">Consultar recursos oficiales de formación GE</a></p>
+    <p><a href="https://mx.services.gehealthcare.com/gehcstorefront/p/2069137-001"
+       target="_blank" rel="noopener noreferrer">Consultar referencia técnica Aisys CS2</a></p>
+
+    <p><strong>Advertencia:</strong> Esta guía no sustituye los manuales de servicio,
+    certificados de calibración ni las pruebas de seguridad del fabricante.</p>
+</div>
+
+    <p>Control de calibraciones y próximas fechas programadas.</p>
+    <form id="formCalibracion" class="form-grid">
+        <label>Equipo
+            <select id="calibracionEquipo" required></select>
+        </label>
+        <label>Fecha de calibración
+            <input type="date" id="calibracionFecha" required>
+        </label>
+        <label>Próxima calibración
+            <input type="date" id="calibracionProxima">
+        </label>
+        <label>Resultado
+            <input type="text" id="calibracionResultado">
+        </label>
+        <label>Certificado
+            <input type="text" id="calibracionCertificado">
+        </label>
+        <label class="full-width">Observaciones
+            <textarea id="calibracionObservaciones"></textarea>
+        </label>
+        <button type="submit" class="btn-primary">Registrar calibración</button>
+        <p id="mensajeCalibracion"></p>
+    </form>
+    <h3>Historial de calibraciones</h3>
+    <div class="table-container">
+        <table>
+            <thead><tr><th>Equipo</th><th>Fecha</th><th>Próxima fecha</th><th>Resultado</th><th>Certificado</th><th>Observaciones</th></tr></thead>
+            <tbody id="tablaCalibraciones"></tbody>
+        </table>
+    </div>
+</section>
+
+<section id="documentos" class="inventory-panel">
+    <h2>Documentos</h2>
+    <p>Expediente documental asociado a cada equipo.</p>
+    <form id="formDocumento" class="form-grid" enctype="multipart/form-data">
+        <label>Equipo
+            <select id="documentoEquipo" name="id_equipo" required></select>
+        </label>
+        <label>Archivo PDF o Excel
+            <input type="file" id="documentoArchivo" name="archivo" accept=".pdf,.xls,.xlsx" required>
+        </label>
+        <button type="submit" class="btn-primary">Cargar documento</button>
+        <p id="mensajeDocumento"></p>
+    </form>
+    <h3>Documentos registrados</h3>
+    <div class="table-container">
+        <table>
+            <thead><tr><th>Fecha de carga</th><th>Equipo</th><th>Documento</th><th>Tipo</th><th>Archivo</th></tr></thead>
+            <tbody id="tablaDocumentos"></tbody>
+        </table>
+    </div>
+</section>
+
+<section id="usuarios" class="inventory-panel" style="display:none;">
+    <h2>Administración de usuarios</h2>
+    <p>Gestión de las cuentas y permisos del sistema.</p>
+
+    <form id="formUsuario" class="form-grid">
+        <label>Nombre
+            <input type="text" id="nuevoNombre" required maxlength="100">
+        </label>
+
+        <label>Apellido
+            <input type="text" id="nuevoApellido" required maxlength="100">
+        </label>
+
+        <label>Contraseña
+            <input type="password" id="nuevaPassword" required minlength="8">
+        </label>
+
+        <label>Rol
+            <select id="nuevoRol" required>
+                <option value="tecnico">Técnico</option>
+                <option value="admin">Administrador</option>
+            </select>
+        </label>
+
+        <button type="submit" class="btn-primary">Crear usuario</button>
+        <p id="mensajeUsuario"></p>
+    </form>
+
+    <h3>Usuarios registrados</h3>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Apellido</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="tablaUsuarios"></tbody>
+        </table>
+    </div>
+</section>
+
+<footer>AnesthTrack · Sistema de gestión y seguimiento de máquinas de anestesia.</footer>
+</main>
+</div>
+
+<div class="modal" id="modalEquipo" hidden>
+<div class="modal-content">
+<h2 id="tituloModalEquipo">Registrar equipo</h2><p>Ingresa la información de la máquina de anestesia.</p>
+<form id="formEquipo">
+<div class="form-grid">
+<div class="form-group"><label for="numero_inventario">Número de inventario *</label><input id="numero_inventario" name="numero_inventario" required maxlength="50"></div>
+<div class="form-group"><label for="numero_serie">Número de serie *</label><input id="numero_serie" name="numero_serie" required maxlength="100"></div>
+<div class="form-group"><label for="fabricante">Fabricante *</label><select id="fabricante" name="fabricante" required><option value="">Seleccionar</option><option>Dräger</option><option>GE HealthCare</option><option>Otro</option></select></div>
+<div class="form-group"><label for="modelo">Modelo *</label><input id="modelo" name="modelo" required maxlength="100" placeholder="Ej. Fabius GS premium"></div>
+<div class="form-group"><label for="fecha_adquisicion">Fecha de adquisición</label><input id="fecha_adquisicion" name="fecha_adquisicion" type="date"></div>
+<div class="form-group"><label for="id_area">Área</label><select id="id_area" name="id_area"><option value="">Sin asignar</option><option value="1">Quirófano</option><option value="2">Ingeniería Biomédica</option></select></div>
+<div class="form-group"><label for="estado">Estado</label><select id="estado" name="estado"><option>Disponible</option><option value="Pendiente de evaluacion">Pendiente de evaluación</option><option>Fuera de servicio</option><option>En mantenimiento</option></select></div>
+<div class="form-group full"><label for="observaciones">Observaciones</label><textarea id="observaciones" name="observaciones" rows="3"></textarea></div>
+</div>
+<div class="modal-actions"><button type="button" class="btn-secondary" id="btnCerrar">Cancelar</button><button type="submit" class="btn-primary" id="btnGuardarEquipo">Guardar equipo</button></div>
+</form>
+</div>
+</div>
+<script src="/js/inventario.js"></script>
+<script src="/js/verificaciones.js"></script>
+<script src="/js/operaciones.js"></script>
+<script src="/js/usuarios.js"></script>
+</body>
+</html>

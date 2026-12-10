@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar sesión | AnesthTrack</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #101d2b;
+            padding: 20px;
+        }
+        .access-card {
+            width: 100%;
+            max-width: 420px;
+            background: white;
+            padding: 38px;
+            border-radius: 14px;
+            box-shadow: 0 12px 35px rgba(0,0,0,.25);
+        }
+        .access-card h1 { color: #243c35; margin-bottom: 8px; }
+        .access-card p { color: #64748b; margin-bottom: 25px; }
+        .access-card label { display: block; margin: 14px 0 6px; font-weight: 600; }
+        .access-card input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+        }
+        .access-card button {
+            width: 100%;
+            margin-top: 22px;
+            padding: 13px;
+            border: none;
+            border-radius: 7px;
+            background: #405b4b;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .access-card button:hover { background: #304638; }
+        .access-card a { color: #405b4b; font-weight: 600; }
+        #mensaje { margin-top: 15px; color: #b42318; }
+        .access-footer { margin-top: 22px; text-align: center; }
+    </style>
+</head>
+<body>
+    <main class="access-card">
+        <h1>AnesthTrack</h1>
+        <p>Sistema de gestión y seguimiento de equipos de anestesia.</p>
+
+        <form id="formLogin">
+            <label for="nombre">Nombre</label>
+            <input id="nombre" name="nombre" required>
+
+            <label for="apellido">Apellido</label>
+            <input id="apellido" name="apellido" required>
+
+            <label for="password">Contraseña</label>
+            <input id="password" name="password" type="password" required>
+
+            <button type="submit">Iniciar sesión</button>
+        </form>
+
+        <div id="mensaje"></div>
+
+        <div class="access-footer">
+            ¿No tienes cuenta? <a href="/registro">Crear cuenta</a>
+        </div>
+    </main>
+
+    <script>
+        document.getElementById('formLogin').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const datos = {
+                nombre: document.getElementById('nombre').value,
+                apellido: document.getElementById('apellido').value,
+                password: document.getElementById('password').value
+            };
+
+            const mensaje = document.getElementById('mensaje');
+
+            try {
+                const respuesta = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(datos)
+                });
+
+                const resultado = await respuesta.json();
+
+                if (!respuesta.ok) {
+                    throw new Error(resultado.error);
+                }
+
+                window.location.href = '/';
+            } catch (error) {
+                mensaje.textContent = error.message;
+            }
+        });
+    </script>
+</body>
+</html>

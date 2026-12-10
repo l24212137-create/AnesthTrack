@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crear cuenta | AnesthTrack</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #101d2b;
+            padding: 20px;
+        }
+        .access-card {
+            width: 100%;
+            max-width: 440px;
+            background: white;
+            padding: 38px;
+            border-radius: 14px;
+            box-shadow: 0 12px 35px rgba(0,0,0,.25);
+        }
+        .access-card h1 { color: #243c35; margin-bottom: 8px; }
+        .access-card p { color: #64748b; margin-bottom: 22px; }
+        .access-card label { display: block; margin: 13px 0 6px; font-weight: 600; }
+        .access-card input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+        }
+        .access-card button {
+            width: 100%;
+            margin-top: 22px;
+            padding: 13px;
+            border: none;
+            border-radius: 7px;
+            background: #405b4b;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .access-card button:hover { background: #304638; }
+        .access-card a { color: #405b4b; font-weight: 600; }
+        #mensaje { margin-top: 15px; }
+        .access-footer { margin-top: 22px; text-align: center; }
+        .hint { font-size: 12px; color: #64748b; margin-top: 6px; }
+    </style>
+</head>
+<body>
+    <main class="access-card">
+        <h1>Crear cuenta</h1>
+        <p>Registra tus datos para acceder a AnesthTrack.</p>
+
+        <form id="formRegistro">
+            <label for="nombre">Nombre</label>
+            <input id="nombre" required maxlength="100">
+
+            <label for="apellido">Apellido</label>
+            <input id="apellido" required maxlength="100">
+
+            <label for="password">Contraseña</label>
+            <input id="password" type="password" required minlength="8">
+            <div class="hint">Mínimo 8 caracteres.</div>
+
+            <label for="clave_rol">Clave de autorización del rol</label>
+            <input id="clave_rol" type="password" required>
+            <div class="hint">Solicita la clave correspondiente al administrador del sistema.</div>
+
+            <button type="submit">Crear cuenta</button>
+        </form>
+
+        <div id="mensaje"></div>
+
+        <div class="access-footer">
+            ¿Ya tienes cuenta? <a href="/login">Iniciar sesión</a>
+        </div>
+    </main>
+
+    <script>
+        document.getElementById('formRegistro').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const mensaje = document.getElementById('mensaje');
+            mensaje.style.color = '#b42318';
+
+            const datos = {
+                nombre: document.getElementById('nombre').value.trim(),
+                apellido: document.getElementById('apellido').value.trim(),
+                password: document.getElementById('password').value,
+                clave_rol: document.getElementById('clave_rol').value
+            };
+
+            try {
+                const respuesta = await fetch('/api/auth/registro', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(datos)
+                });
+
+                const resultado = await respuesta.json();
+
+                if (!respuesta.ok) {
+                    throw new Error(resultado.error);
+                }
+
+                mensaje.style.color = '#237a45';
+                mensaje.textContent = 'Cuenta creada correctamente. Redirigiendo al inicio de sesión...';
+
+                setTimeout(() => {
+                    window.location.href = '/login';
+                }, 1200);
+
+            } catch (error) {
+                mensaje.textContent = error.message;
+            }
+        });
+    </script>
+</body>
+</html>
